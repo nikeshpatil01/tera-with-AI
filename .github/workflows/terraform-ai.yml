@@ -13,9 +13,10 @@ jobs:
     env:
       OLLAMA_MODEL: ${{ vars.OLLAMA_MODEL }}
       OLLAMA_BASE_URL: ${{ vars.OLLAMA_BASE_URL }}
-      PYTHON_BIN: ${{ vars.PYTHON_BIN }}
+      PYTHON_BIN: python3
 
-      # Only needed if you are NOT using EC2 IAM role
+      # EC2 IAM Role असल्यास AWS keys आवश्यक नाहीत
+      # Otherwise configure AWS secrets
       AWS_ACCESS_KEY_ID: ${{ secrets.AWS_ACCESS_KEY_ID }}
       AWS_SECRET_ACCESS_KEY: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
 
@@ -24,14 +25,16 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Check Tools
+        shell: bash
         run: |
           terraform version
-          $PYTHON_BIN --version
-          curl -s http://localhost:11434/api/tags
+          python3 --version
+          curl -fsS http://localhost:11434/api/tags
 
       - name: Install Python Dependencies
+        shell: bash
         run: |
-          $PYTHON_BIN -m pip install --user openai requests
+          python3 -m pip install --user openai requests
 
       - name: Terraform Init
         run: terraform init
@@ -49,7 +52,7 @@ jobs:
         run: terraform show -no-color tfplan > tfplan.txt
 
       - name: Run AI Review
-        run: $PYTHON_BIN ai/ai_review.py > ai-report.txt
+        run: python3 ai/ai_review.py > ai-report.txt
 
       - name: Show AI Report
         run: cat ai-report.txt
@@ -57,6 +60,4 @@ jobs:
       - name: Send Slack Report
         env:
           SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
-        run: $PYTHON_BIN ai/slack_send.py
-
-
+        run: python3 ai/slack_send.py
